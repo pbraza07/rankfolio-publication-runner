@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: pbraza07/Stock_ETF-Tracker
-          ref: ac79c6b2437c4e1466741659f425a2719ab7668e
+          ref: b94a66965e02c7458ff921c9d901d7a314b5a0bc
           path: candidate
           persist-credentials: false
           sparse-checkout-cone-mode: false
