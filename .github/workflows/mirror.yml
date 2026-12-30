@@ -1,6 +1,8 @@
 name: Isolated publication mirror
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
 permissions:
   contents: read
 concurrency:
