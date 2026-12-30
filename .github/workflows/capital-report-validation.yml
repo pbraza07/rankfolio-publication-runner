@@ -1,0 +1,38 @@
+name: Isolated capital report validation
+on:
+  push:
+    branches: [capital-report-validation]
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.repository == 'pbraza07/rankfolio-publication-runner' && github.ref == 'refs/heads/capital-report-validation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: pbraza07/Stock_ETF-Tracker
+          ref: ac79c6b2437c4e1466741659f425a2719ab7668e
+          path: candidate
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /rankfolio/order_results.py
+            /rankfolio/schwab_live_view.js
+            /rankfolio/schwab_live_view.html
+            /rankfolio/test_capital_report.py
+            /rankfolio/test_capital_report.cjs
+            /rankfolio/test_capital_browser.cjs
+      - name: Read-only accounting and PDF tests
+        working-directory: candidate/rankfolio
+        run: |
+          python -m unittest -v test_capital_report
+          node --check schwab_live_view.js
+          node test_capital_report.cjs
+      - name: Mocked desktop and mobile validation
+        working-directory: candidate/rankfolio
+        run: |
+          npm install --no-save --no-package-lock playwright@1.51.1
+          npx playwright install --with-deps chromium
+          node test_capital_browser.cjs
