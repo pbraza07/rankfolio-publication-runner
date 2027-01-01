@@ -29,6 +29,28 @@ jobs:
             /rankfolio-dist/market.json
             /rankfolio-dist/charts/
             /rankfolio-dist/funds/
+            /rankfolio-dist/data-updates.json
+            /rankfolio-dist/etf-catalog.json
+            /rankfolio-dist/sector-performance.json
+            /rankfolio-dist/market-sessions.json
+            /rankfolio-dist/history-refresh.json
+            /rankfolio-dist/v4.json
+            /rankfolio-dist/v4-forward.json
+            /rankfolio-dist/changes-0.json
+            /rankfolio-dist/changes-1.json
+            /rankfolio-dist/changes-2.json
+            /rankfolio-dist/index.html
+            /rankfolio-dist/app.js
+            /rankfolio-dist/style.css
+            /rankfolio-dist/market_tools.js
+            /rankfolio-dist/i18n.js
+            /rankfolio-dist/v4.html
+            /rankfolio-dist/manifest.webmanifest
+            /rankfolio-dist/signal-sw.js
+            /rankfolio-dist/api/schwab/callback.html
+            /rankfolio-dist/rankfolio-192.png
+            /rankfolio-dist/rankfolio-512.png
+            /rankfolio-dist/rankfolio-touch.png
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: pbraza07/Stock_ETF-Tracker
@@ -40,6 +62,7 @@ jobs:
             /entry-performance.json
             /scorecards.json
             /recent.json
+            /status.json
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           repository: pbraza07/rankfolio-private-publications
@@ -58,4 +81,42 @@ jobs:
           git config user.name 'RankFolio Publication Bot'
           git config user.email 'rankfolio-publication-bot@users.noreply.github.com'
           git commit -m 'Update already-published snapshots' --quiet
+          git push origin HEAD:main
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: pbraza07/Stock_ETF-Tracker
+          ref: rankfolio-adaptive
+          path: public-adaptive
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /adaptive.json
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: pbraza07/Stock_ETF-Tracker
+          ref: rankfolio-trend
+          path: public-trend
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /trend.json
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: pbraza07/Stock_ETF-Tracker
+          ref: rankfolio-independent
+          path: public-independent
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /independent.json
+      - name: Validate and mirror legacy dashboard reference privately
+        run: python publisher/mirror_dashboard.py public-market/rankfolio-dist public-signals public-adaptive public-trend public-independent private-target
+      - name: Commit dedicated dashboard reference only
+        working-directory: private-target
+        run: |
+          git add -- dashboard
+          if git diff --cached --quiet; then echo 'No dashboard changes'; exit 0; fi
+          git config user.name 'RankFolio Publication Bot'
+          git config user.email 'rankfolio-publication-bot@users.noreply.github.com'
+          git commit -m 'Mirror verified legacy dashboard reference' --quiet
           git push origin HEAD:main
