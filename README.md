@@ -1,2 +1,2 @@
-# rankfolio-publication-runner
-Code-only scheduled publication mirror; no datasets, credentials or trading access.
+# Capital report validation
+Independent read-only validation history retained. No scheduled publication tasks.
