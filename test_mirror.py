@@ -44,6 +44,39 @@ class MirrorTests(unittest.TestCase):
         self.put(self.market/"funds/Y.json", {"series":{}})
         with self.assertRaises(ValueError): self.run_mirror()
         self.assertEqual(list(self.target.iterdir()),[])
+    def add_futures(self):
+        p = self.market / "market.json"
+        d = json.loads(p.read_text())
+        d["futures"] = {r: {"history": {}} for r in ("ES", "YM", "NQ")}
+        self.put(p, d)
+        for root in d["futures"]:
+            self.put(self.market / "charts" / (root + "=F.json"), {"series": {"1M": [[1, 100], [2, 101]]}})
+
+    def test_futures_are_copied_exactly(self):
+        self.add_futures()
+        self.assertEqual(self.run_mirror()["files"], 10)
+        for root in ("ES", "YM", "NQ"):
+            rel = Path("charts") / (root + "=F.json")
+            self.assertEqual((self.target / rel).read_bytes(), (self.market / rel).read_bytes())
+        self.assertEqual(self.run_mirror()["changed"], 0)
+
+    def test_missing_futures_chart_no_write(self):
+        self.add_futures()
+        (self.market / "charts" / "ES=F.json").unlink()
+        with self.assertRaises(ValueError):
+            self.run_mirror()
+        self.assertEqual(list(self.target.iterdir()), [])
+
+    def test_unsupported_future_no_write(self):
+        self.add_futures()
+        p = self.market / "market.json"
+        d = json.loads(p.read_text())
+        d["futures"]["../unsafe"] = {}
+        self.put(p, d)
+        with self.assertRaises(ValueError):
+            self.run_mirror()
+        self.assertEqual(list(self.target.iterdir()), [])
+
     def test_missing_signal_no_write(self):
         (self.signals/"recent.json").unlink()
         with self.assertRaises(ValueError): self.run_mirror()
