@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 MAX = 5 * 1024 * 1024
 NAMES = ("market.json", "entry-performance.json", "scorecards.json", "recent.json")
 SYMBOL = re.compile(r"[A-Z0-9.-]{1,15}\Z")
+FUTURE_ROOTS = frozenset(("ES", "YM", "NQ"))
 
 def read(path):
     if path.is_symlink() or not path.is_file() or not 0 < path.stat().st_size <= MAX:
@@ -61,7 +62,13 @@ def mirror(market, signals, target):
     stocks, funds = set(universe["stocks"]), set(universe["funds"])
     if not all(SYMBOL.fullmatch(s) and s not in (".", "..") for s in stocks | funds):
         raise ValueError("Invalid symbol")
-    for folder, symbols, key in (("charts", stocks | funds, "series"), ("funds", funds, "holdings")):
+    # Futures are named ES=F/YM=F/NQ=F in the existing static release.
+    # Never accept arbitrary "=" symbols or path components.
+    futures = universe.get("futures", {})
+    if not isinstance(futures, dict) or not set(futures).issubset(FUTURE_ROOTS):
+        raise ValueError("Invalid or unsupported futures universe")
+    futures_charts = {root + "=F" for root in futures}
+    for folder, symbols, key in (("charts", stocks | funds | futures_charts, "series"), ("funds", funds, "holdings")):
         for symbol in sorted(symbols):
             rel = f"{folder}/{symbol}.json"
             data = stage(rel, market / rel)
